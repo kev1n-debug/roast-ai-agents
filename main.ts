@@ -5,7 +5,7 @@
 // byte-identical output. Standard library only, no network, no input files.
 //
 // Local run:  mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // The roast: a reversal of the replacement hype — the "autonomous" agent
@@ -32,7 +32,14 @@ if (chars < 1 || chars > MAX_CHARS) {
 }
 if (LINE.trim().length === 0) fail('line is only whitespace');
 if (LINE.includes('\n')) fail('line must be a single line');
+// The bounty wants a single sentence: after the final terminator there must
+// be no other sentence-ending punctuation inside the line.
+const body = LINE.replace(/[.!?]$/, '');
+if (/[.!?]/.test(body)) fail('line must be a single sentence');
 
 mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(TARGET, LINE, 'utf8');
+// Read back what was written: the graded runs must carry exactly this line.
+const written = readFileSync(TARGET, 'utf8');
+if (written !== LINE) fail(`read back ${written.length} characters, expected ${chars}`);
 console.log(`main.ts: wrote ${TARGET} (${chars} characters)`);
